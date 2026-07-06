@@ -3,113 +3,230 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Vinted Label Cropper</title>
+<title>Label Tools — Vinted crop &amp; Royal Mail QR</title>
 <style>
   :root {
-    --bg: #0f1115;
-    --card: #181b22;
-    --line: #272b34;
-    --text: #e7e9ee;
-    --muted: #9aa1ad;
-    --accent: #09b1ba;      /* Vinted teal */
-    --accent-2: #0a8f96;
-    --ok: #3ecf8e;
+    --bg: #0f1115; --card: #181b22; --line: #272b34; --text: #e7e9ee;
+    --muted: #9aa1ad; --accent: #09b1ba; --accent-2: #0a8f96; --ok: #3ecf8e; --warn: #f5b342;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
     font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    display: flex; flex-direction: column; align-items: center;
-    padding: 40px 20px;
-  }
+    display: flex; flex-direction: column; align-items: center; padding: 40px 20px 80px; }
   h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  p.sub { color: var(--muted); margin: 0 0 28px; text-align: center; max-width: 460px; }
-  .card {
-    width: 100%; max-width: 520px; background: var(--card);
-    border: 1px solid var(--line); border-radius: 16px; padding: 28px;
-  }
-  #drop {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    border: 2px dashed var(--line); border-radius: 12px; padding: 44px 20px; min-height: 200px;
-    text-align: center; cursor: pointer; transition: .15s; color: var(--muted);
-  }
+  p.sub { color: var(--muted); margin: 0 0 28px; text-align: center; max-width: 520px; }
+  .card { width: 100%; max-width: 520px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px; }
+  #drop { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 2px dashed var(--line); border-radius: 12px; padding: 40px 20px; min-height: 180px;
+    text-align: center; cursor: pointer; transition: .15s; color: var(--muted); }
   #drop.hover { border-color: var(--accent); background: rgba(9,177,186,.06); color: var(--text); }
   #drop strong { color: var(--text); }
   .icon { font-size: 2.4rem; display: block; margin-bottom: 10px; }
   input[type=file] { display: none; }
   #list { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
-  .row {
-    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
-    background: #11141a; border: 1px solid var(--line); border-radius: 10px;
-  }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #11141a; border: 1px solid var(--line); border-radius: 10px; }
   .row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
   .row .status { font-size: .82rem; color: var(--muted); white-space: nowrap; }
-  .row .status.ok { color: var(--ok); }
-  .row .status.err { color: #ff6b6b; }
-  a.dl {
-    text-decoration: none; background: var(--accent); color: #042; font-weight: 600;
-    padding: 7px 12px; border-radius: 8px; font-size: .82rem; white-space: nowrap;
-  }
+  .row .status.ok { color: var(--ok); } .row .status.err { color: #ff6b6b; }
+  a.dl { text-decoration: none; background: var(--accent); color: #042; font-weight: 600; padding: 7px 12px; border-radius: 8px; font-size: .82rem; white-space: nowrap; }
   a.dl:hover { background: var(--accent-2); }
   .foot { color: var(--muted); font-size: .8rem; margin-top: 22px; text-align: center; }
   .lock { color: var(--ok); }
+
+  /* ---------- Royal Mail builder (revealed when a QR is dropped) ---------- */
+  #rmPanel { display: none; width: 100%; max-width: 1040px; margin-top: 26px;
+    display: none; grid-template-columns: 1fr 420px; gap: 26px; align-items: start; }
+  #rmPanel.on { display: grid; }
+  @media (max-width: 900px) { #rmPanel.on { grid-template-columns: 1fr; } }
+  .rmctl { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .rmctl h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  label.fld { display: block; font-size: .74rem; color: var(--muted); margin: 14px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+  select, input.txt { width: 100%; background: #11141a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: .9rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  details.raw { margin-top: 16px; } details.raw summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+  pre.rawpre { white-space: pre-wrap; word-break: break-all; background: #11141a; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: .78rem; color: #cfd3db; margin-top: 8px; }
+  table.fields { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .84rem; }
+  table.fields td { padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.fields td.k { color: var(--muted); white-space: nowrap; width: 1%; }
+  .btn { display: block; width: 100%; border: none; cursor: pointer; background: #e2231a; color: #fff; font-weight: 600; padding: 11px 16px; border-radius: 8px; font-size: .92rem; margin-top: 18px; }
+  .btn:hover { background: #b81b13; }
+  .note { background: rgba(245,179,66,.1); border: 1px solid rgba(245,179,66,.4); color: var(--warn); border-radius: 8px; padding: 9px 11px; font-size: .8rem; margin-top: 8px; }
+
+  .stage { display: flex; justify-content: center; }
+  .label { position: relative; width: 101.6mm; height: 152.4mm; background: #fff; color: #000;
+    font-family: Arial, Helvetica, sans-serif; border: 1px solid #000; overflow: hidden; transform-origin: top center; }
+  .label * { box-sizing: border-box; }
+  .hd { display: flex; justify-content: space-between; align-items: flex-start; padding: 3mm 3mm 2mm; }
+  .hd-l { display: flex; align-items: center; gap: 3mm; line-height: 1; }
+  .hd-stack .l0 { font-size: 7mm; font-weight: 800; letter-spacing: -.2mm; }
+  .hd-stack .l1 { font-size: 4mm; font-weight: 400; }
+  .hd-big { font-size: 16mm; font-weight: 800; line-height: .8; }
+  .hd-name { font-size: 8mm; font-weight: 800; line-height: 1; }
+  .hd-r { text-align: right; line-height: 1.1; }
+  .rmlogo { height: 11mm; display: inline-block; }
+  .rmlogo-fallback { display: inline-block; background: #000; color: #fff; font-weight: 800; font-size: 4mm; padding: 1mm 2mm; }
+  .poa { font-size: 2.7mm; margin-top: 1mm; } .delby { font-size: 2.7mm; }
+  .rule { border-top: 1.3mm solid #000; }
+  .band { display: flex; align-items: center; gap: 0; padding: 1.5mm 3mm 0; }
+  .sbox { font-size: 5mm; font-weight: 800; padding: .5mm 2mm; border: .4mm solid #000; }
+  .sbox.inv { background: #000; color: #fff; border-color: #000; }
+  .airmail { margin-left: auto; text-align: right; font-weight: 700; font-size: 3.6mm; }
+  .ref { font-family: "Courier New", monospace; font-size: 3.2mm; padding: 1.5mm 3mm 0; }
+  .codes { display: flex; align-items: center; gap: 4mm; padding: 1.5mm 3mm 2.5mm; }
+  .dm { width: 27mm; height: 27mm; flex: 0 0 auto; } .dm svg { width: 100%; height: 100%; }
+  .c1d { flex: 1 1 auto; text-align: center; } .c1d svg { width: 100%; height: 14mm; }
+  .c1d .hr { font-size: 3.6mm; letter-spacing: .3mm; margin-top: .5mm; }
+  .addrwrap { position: relative; border-top: .35mm solid #000; padding: 2.5mm 3mm; min-height: 34mm; }
+  .addr { font-size: 4.6mm; line-height: 1.24; max-width: 66mm; }
+  .addr .nm, .addr .pc { font-weight: 700; }
+  .return { position: absolute; top: 2.5mm; right: 3mm; height: 30mm; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 2.6mm; line-height: 1.15; }
+  .foot-row { border-top: .35mm solid #000; padding: 2.5mm 3mm 1mm; display: flex; justify-content: space-between; align-items: flex-start; }
+  .custref { font-size: 5mm; font-weight: 800; max-width: 45mm; }
+  .postby { text-align: right; font-size: 3mm; line-height: 1.3; } .postby .big { font-size: 3.8mm; font-weight: 700; }
+  .carbon { position: absolute; bottom: 1mm; left: 3mm; right: 3mm; font-size: 2.3mm; }
+
+  @media print {
+    @page { size: 101.6mm 152.4mm; margin: 0; }
+    body { background: #fff; padding: 0; display: block; }
+    .noprint { display: none !important; }
+    #rmPanel.on { display: block; }
+    .rmctl { display: none; }
+    .stage { display: block; }
+    .label { transform: none !important; border: none; }
+  }
 </style>
 </head>
 <body>
-  <h1>📦 Vinted Label Cropper</h1>
-  <p class="sub">Drop your Vinted shipping PDF below (InPost, Evri, and more — the label is found automatically). It’s cropped to the 4×6 label and rotated upright — ready to print. Nothing is uploaded; it all happens in your browser.</p>
+  <div class="noprint" style="display:flex;flex-direction:column;align-items:center;width:100%;">
+    <h1>📦 Label Tools</h1>
+    <p class="sub">Drop a <strong>Vinted shipping PDF</strong> and it's cropped to the 4×6 label — or drop a <strong>Royal Mail QR</strong> image and it's decoded into your own 4×6 label. The uploader figures out which. Everything happens in your browser; nothing is uploaded.</p>
 
-  <div class="card">
-    <label id="drop" for="file">
-      <span class="icon">⬆️</span>
-      <strong>Click to choose</strong> or drag PDFs here
-    </label>
-    <input type="file" id="file" accept="application/pdf,.pdf" multiple />
-    <div id="list"></div>
+    <div class="card">
+      <label id="drop" for="file">
+        <span class="icon">⬆️</span>
+        <strong>Click to choose</strong>, drag files here, or paste a QR (⌘V / Ctrl+V)
+        <span style="font-size:.8rem;margin-top:8px">PDFs (Vinted) · images (Royal Mail QR)</span>
+      </label>
+      <input type="file" id="file" accept="application/pdf,.pdf,image/*" multiple />
+      <div id="list"></div>
+    </div>
+
+    <p class="foot"><span class="lock">🔒</span> 100% local — your labels never leave this device.</p>
   </div>
 
-  <p class="foot"><span class="lock">🔒</span> 100% local — your label never leaves this device.</p>
+  <!-- Royal Mail builder, revealed when a postage QR is detected -->
+  <div id="rmPanel">
+    <div class="rmctl noprint">
+      <h2>📮 Royal Mail QR</h2>
+      <p style="color:var(--muted);font-size:.85rem;margin:.2rem 0 0">Decoded from your QR — the same tracking number and barcodes you already paid for. Nothing invented.</p>
+
+      <label class="fld" for="svc">Postage / service type</label>
+      <select id="svc"></select>
+      <div id="svcwarn" class="note" style="display:none"></div>
+
+      <label class="fld" for="poaText">Header line under logo</label>
+      <input class="txt" id="poaText" value="Postage Paid GB" />
+
+      <label class="fld" for="custrefIn">Customer reference <span style="text-transform:none">(not in the QR — optional)</span></label>
+      <input class="txt" id="custrefIn" placeholder="e.g. MARKETPLACE SELLER" />
+
+      <label class="fld">Sortation codes <span style="text-transform:none">(RM computes these at print time — not in the QR; leave blank unless you have them)</span></label>
+      <div class="two">
+        <input class="txt" id="sortA" placeholder="e.g. E67" />
+        <input class="txt" id="sortB" placeholder="e.g. F52" />
+      </div>
+
+      <label class="fld">Decoded fields (straight from the QR — read-only)</label>
+      <table class="fields" id="fields"></table>
+      <details class="raw"><summary>Show raw decoded payload</summary><pre class="rawpre" id="rawout"></pre></details>
+
+      <button class="btn" id="print">🖨️ Print / Save as 4×6 PDF</button>
+    </div>
+
+    <div class="stage">
+      <div class="label" id="label">
+        <div class="hd">
+          <div class="hd-l" id="svcBox"></div>
+          <div class="hd-r">
+            <div class="delby" id="delby"></div>
+            <img class="rmlogo" id="rmlogo" src="assets/rm-logo.png" alt="Royal Mail"
+                 onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'rmlogo-fallback',textContent:'Royal Mail'}))" />
+            <div class="poa" id="poa">Postage Paid GB</div>
+          </div>
+        </div>
+        <div class="rule"></div>
+        <div class="band" id="band"></div>
+        <div class="ref" id="ref"></div>
+        <div class="codes">
+          <div class="dm" id="dm"></div>
+          <div class="c1d"><div id="c1dsvg"></div><div class="hr" id="c1dtext"></div></div>
+        </div>
+        <div class="addrwrap">
+          <div class="addr" id="addr"></div>
+          <div class="return" id="return"></div>
+        </div>
+        <div class="foot-row">
+          <div class="custref" id="custref"></div>
+          <div class="postby" id="postby"></div>
+        </div>
+        <div class="carbon">Royal Mail: UK's lowest average parcel carbon footprint 200g CO2e</div>
+      </div>
+    </div>
+  </div>
 
 <script src="./pdf-lib.min.js"></script>
+<script src="./jsQR.min.js"></script>
+<script src="./bwip-js.min.js"></script>
 <script>
+/* ============================================================
+   Shared uploader — routes PDFs to the Vinted cropper and
+   images to the Royal Mail QR label builder.
+   ============================================================ */
+const el = (id) => document.getElementById(id);
+const drop = el('drop'), input = el('file'), list = el('list');
+
+function handleFiles(files) {
+  for (const f of files) {
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) processPdf(f);
+    else if (f.type.startsWith('image/')) handleRmImage(f);
+    else addRow(f.name, 'unsupported file type', 'err');
+  }
+}
+['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('hover'); }));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('hover'); }));
+drop.addEventListener('drop', ev => handleFiles(ev.dataTransfer.files));
+input.addEventListener('change', () => handleFiles(input.files));
+window.addEventListener('paste', ev => {
+  const it = [...(ev.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (it) handleRmImage(it.getAsFile());
+});
+
+function addRow(name, status, cls) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<span class="name">${name}</span><span class="status ${cls||''}">${status||'working…'}</span>`;
+  list.appendChild(row);
+  return row;
+}
+
+/* ======================= Vinted PDF cropper ======================= */
 const { PDFDocument, PDFName, PDFArray, PDFRawStream, decodePDFRawStream, degrees } = PDFLib;
-
-const PAD = 3;        // margin (pt) so the label's border stroke never clips
-
-// --- Auto-detect the 4x6 label rather than hardcoding one carrier's box. ---
-// Vinted/InPost, Evri, etc. all place the label as a form XObject sized ~4x6
-// (100x150mm) on an otherwise A4 sheet. We find that XObject's placed rectangle
-// and crop to it; the full-page background XObject is rejected by size.
-
-// A 4x6 / A6 label is ~100x150mm: 4x6in = 288x432pt, A6 = 297.6x419.5pt.
-// Short side lands ~285-300, long side ~415-435. Reject A4 background & artefacts.
+const PAD = 3;
 function labelScore(w, h) {
   const lo = Math.min(w, h), hi = Math.max(w, h);
   if (lo > 360 || hi > 520 || lo < 180 || hi < 300) return Infinity;
   const TARGET_LO = 290, TARGET_HI = 426;
   return Math.abs(lo - TARGET_LO) / TARGET_LO + Math.abs(hi - TARGET_HI) / TARGET_HI;
 }
-
 function getContentString(page) {
   const ctx = page.node.context;
-  let c = page.node.Contents();
-  const streams = [];
-  if (c instanceof PDFArray) {
-    for (let i = 0; i < c.size(); i++) streams.push(ctx.lookup(c.get(i)));
-  } else if (c) {
-    streams.push(ctx.lookup(c));
-  }
+  let c = page.node.Contents(); const streams = [];
+  if (c instanceof PDFArray) { for (let i = 0; i < c.size(); i++) streams.push(ctx.lookup(c.get(i))); }
+  else if (c) streams.push(ctx.lookup(c));
   let out = '';
-  for (const s of streams) {
-    if (s instanceof PDFRawStream) {
-      out += new TextDecoder('latin1').decode(decodePDFRawStream(s).decode()) + '\n';
-    }
-  }
+  for (const s of streams) if (s instanceof PDFRawStream) out += new TextDecoder('latin1').decode(decodePDFRawStream(s).decode()) + '\n';
   return out;
 }
-
-// Parse the content stream, tracking the CTM through q/Q + cm, and collect the
-// page-space rectangle of every placed form XObject. Returns the best 4x6 match.
 function findLabelBox(page) {
   const ctx = page.node.context;
   const content = getContentString(page);
@@ -121,20 +238,11 @@ function findLabelBox(page) {
     if (!bb) return null;
     return [0, 1, 2, 3].map(i => bb.lookup(i).asNumber());
   };
-
-  const mul = (m, n) => [
-    m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1],
-    m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3],
-    m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5],
-  ];
+  const mul = (m, n) => [ m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3], m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5] ];
   const apply = (m, x, y) => [m[0]*x+m[2]*y+m[4], m[1]*x+m[3]*y+m[5]];
-
   const toks = content.split(/\s+/);
-  let ctm = [1, 0, 0, 1, 0, 0];
-  const stack = [];
-  let nums = [], pendingName = null;
-  const candidates = [];
-
+  let ctm = [1, 0, 0, 1, 0, 0]; const stack = [];
+  let nums = [], pendingName = null; const candidates = [];
   for (const t of toks) {
     if (t === '') continue;
     if (/^[-+]?[0-9.]+$/.test(t)) { nums.push(parseFloat(t)); continue; }
@@ -153,82 +261,168 @@ function findLabelBox(page) {
       nums = []; pendingName = null;
     } else { nums = []; }
   }
-
   let best = null, bestScore = Infinity;
-  for (const c of candidates) {
-    const s = labelScore(c.x1 - c.x0, c.y1 - c.y0);
-    if (s < bestScore) { bestScore = s; best = c; }
-  }
+  for (const c of candidates) { const s = labelScore(c.x1 - c.x0, c.y1 - c.y0); if (s < bestScore) { bestScore = s; best = c; } }
   return best;
 }
-
-const drop = document.getElementById('drop');
-const input = document.getElementById('file');
-const list = document.getElementById('list');
-
-['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('hover'); }));
-['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('hover'); }));
-drop.addEventListener('drop', ev => handleFiles(ev.dataTransfer.files));
-input.addEventListener('change', () => handleFiles(input.files));
-
-function handleFiles(files) {
-  [...files].filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))
-            .forEach(processFile);
-}
-
-function addRow(name) {
-  const row = document.createElement('div');
-  row.className = 'row';
-  row.innerHTML = `<span class="name">${name}</span><span class="status">working…</span>`;
-  list.appendChild(row);
-  return row;
-}
-
-async function processFile(file) {
+async function processPdf(file) {
   const row = addRow(file.name);
   const status = row.querySelector('.status');
   try {
-    const srcBytes = await file.arrayBuffer();
-    const src = await PDFDocument.load(srcBytes);
+    const src = await PDFDocument.load(await file.arrayBuffer());
     const out = await PDFDocument.create();
-    const [page] = await out.copyPages(src, [0]);
-    out.addPage(page);
-
-    // Auto-detect the 4x6 label on the sheet (carrier-agnostic).
+    const [page] = await out.copyPages(src, [0]); out.addPage(page);
     const box = findLabelBox(page);
-    if (!box) throw new Error('no 4x6 label found on page');
-
-    // Clamp the padded crop box to the page bounds.
+    if (!box) throw new Error('no 4x6 label found');
     const mb = page.getMediaBox();
-    const x0 = Math.max(mb.x,             box.x0 - PAD);
-    const y0 = Math.max(mb.y,             box.y0 - PAD);
-    const x1 = Math.min(mb.x + mb.width,  box.x1 + PAD);
-    const y1 = Math.min(mb.y + mb.height, box.y1 + PAD);
-
-    // Stand a landscape label upright; leave a portrait one as-is.
+    const x0 = Math.max(mb.x, box.x0 - PAD), y0 = Math.max(mb.y, box.y0 - PAD);
+    const x1 = Math.min(mb.x + mb.width, box.x1 + PAD), y1 = Math.min(mb.y + mb.height, box.y1 + PAD);
     const rotate = (x1 - x0) > (y1 - y0) ? 270 : 0;
-
-    page.setMediaBox(x0, y0, x1 - x0, y1 - y0);
-    page.setCropBox(x0, y0, x1 - x0, y1 - y0);
+    page.setMediaBox(x0, y0, x1 - x0, y1 - y0); page.setCropBox(x0, y0, x1 - x0, y1 - y0);
     page.setRotation(degrees(rotate));
-
-    const outBytes = await out.save();
-    const blob = new Blob([outBytes], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(new Blob([await out.save()], { type: 'application/pdf' }));
     const outName = file.name.replace(/\.pdf$/i, '') + '_label.pdf';
-
-    status.textContent = '4×6 ready';
-    status.className = 'status ok';
-    const a = document.createElement('a');
-    a.className = 'dl'; a.href = url; a.download = outName; a.textContent = 'Download';
-    row.appendChild(a);
-    a.click(); // auto-save
+    status.textContent = '4×6 ready'; status.className = 'status ok';
+    const a = document.createElement('a'); a.className = 'dl'; a.href = url; a.download = outName; a.textContent = 'Download';
+    row.appendChild(a); a.click();
   } catch (err) {
-    console.error(err);
-    status.textContent = 'failed — no 4×6 label found?';
-    status.className = 'status err';
+    console.error(err); status.textContent = 'failed — no 4×6 label found?'; status.className = 'status err';
   }
 }
+
+/* ======================= Royal Mail QR label ======================= */
+const bwip = window.bwipjs;
+let current = null;
+const SERVICES = [
+  { id: '',          name: '— choose —',                 hd: null },
+  { id: 'tracked48', name: 'Tracked 48 (No Signature)',  hd: { stack: ['Tracked', 'No Signature'], big: '48' } },
+  { id: 'tracked24', name: 'Tracked 24 (No Signature)',  hd: { stack: ['Tracked', 'No Signature'], big: '24' } },
+  { id: 'tracked48s',name: 'Tracked 48 (Signature)',     hd: { stack: ['Tracked', 'Signature'],    big: '48' } },
+  { id: 'tracked24s',name: 'Tracked 24 (Signature)',     hd: { stack: ['Tracked', 'Signature'],    big: '24' } },
+  { id: 'rm48',      name: 'Royal Mail 48',              hd: { stack: ['Royal Mail'], big: '48' } },
+  { id: 'rm24',      name: 'Royal Mail 24',              hd: { stack: ['Royal Mail'], big: '24' } },
+  { id: '1st',       name: '1st Class',                  hd: { name: '1st Class' } },
+  { id: '2nd',       name: '2nd Class',                  hd: { name: '2nd Class' } },
+  { id: 'sd1pm',     name: 'Special Delivery by 1pm',    hd: { name: 'Special Delivery\nGuaranteed by 1pm' } },
+  { id: 'intl',      name: 'International Priority',      hd: { name: 'International\nPriority', air: true, delby: 'Delivered By' } },
+];
+const KNOWN_LABELS = { '145': 'tracked48' };  // verified from a real printed label
+function rememberedService(id) { return localStorage.getItem('rm_svc_' + id) || KNOWN_LABELS[id] || ''; }
+function rememberService(id, sid) { localStorage.setItem('rm_svc_' + id, sid); }
+
+function loadImgEl(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image load failed')); };
+    img.src = url;
+  });
+}
+async function decodeQR(blob) {
+  // createImageBitmap is fast but chokes on some encodings (e.g. 1-bit PNGs);
+  // fall back to an <img> element, which the browser decodes far more permissively.
+  let src;
+  try { src = await createImageBitmap(blob); } catch (_) { src = await loadImgEl(blob); }
+  const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
+  for (const scale of [1, 2, 0.5, 3]) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(w0 * scale); c.height = Math.round(h0 * scale);
+    const cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+    cx.drawImage(src, 0, 0, c.width, c.height);
+    const img = cx.getImageData(0, 0, c.width, c.height);
+    const res = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
+    if (res && res.data) return res.data;
+  }
+  return null;
+}
+function parseLabel(raw) {
+  const o = { _raw: raw, fields: {} };
+  for (const part of raw.split('|')) { const i = part.indexOf('='); if (i < 0) continue; o.fields[part.slice(0, i)] = part.slice(i + 1); }
+  const addr = (v) => (v || '').split('\\&').map(s => s.trim()).filter(Boolean);
+  o.labelId = o.fields.Label || ''; o.qrPayload = o.fields.QRCode || ''; o.code1d = o.fields['1DBarcode'] || '';
+  o.weight = o.fields.Weight || ''; o.weightU = o.fields.WeightUnit || ''; o.postBy = o.fields.PostBy || '';
+  o.delivery = addr(o.fields.SendersDetails);   // SendersDetails prints as the main delivery address
+  o.returnTo = addr(o.fields.RetDetails);        // RetDetails is the small sideways return address
+  o.ref = deriveRef(o.qrPayload);
+  return o;
+}
+// "45-02A 509 ACE" = the 11 chars after the "GA" marker, grouped 2-3-3-3 (verified vs a real label).
+function deriveRef(payload) { const m = /GA([0-9A-Z]{11})/.exec(payload || ''); if (!m) return ''; const g = m[1]; return `${g.slice(0,2)}-${g.slice(2,5)} ${g.slice(5,8)} ${g.slice(8,11)}`; }
+function fmtTracking(t) { const m = /^([A-Z]{2})(\d{9})([A-Z]{2})$/.exec(t || ''); if (!m) return t || ''; const d = m[2]; return `${m[1]} ${d.slice(0,4)} ${d.slice(4,8)} ${d.slice(8)}${m[3]}`; }
+function escapeHtml(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+function renderBarcode(mount, opts) { mount.innerHTML = ''; try { mount.innerHTML = bwip.toSVG(opts); } catch (e) { mount.textContent = 'barcode err'; } }
+
+function renderServiceBox(sid) {
+  const svc = SERVICES.find(s => s.id === sid); const box = el('svcBox'); box.innerHTML = '';
+  el('delby').textContent = (svc && svc.hd && svc.hd.delby) ? svc.hd.delby : '';
+  if (!svc || !svc.hd) { box.innerHTML = '<div class="hd-name">Royal Mail</div>'; return; }
+  const h = svc.hd;
+  if (h.name) box.innerHTML = '<div class="hd-name">' + h.name.replace(/\n/g, '<br>') + '</div>';
+  else box.innerHTML = '<div class="hd-stack">' + h.stack.map((l, i) => `<div class="l${i}">${escapeHtml(l)}</div>`).join('') + '</div>' + (h.big ? `<div class="hd-big">${h.big}</div>` : '');
+}
+function renderBand() {
+  const svc = SERVICES.find(s => s.id === el('svc').value);
+  const a = el('sortA').value.trim(), b = el('sortB').value.trim(); const band = el('band'); band.innerHTML = '';
+  if (a) band.innerHTML += `<span class="sbox">${escapeHtml(a)}</span>`;
+  if (b) band.innerHTML += `<span class="sbox inv">${escapeHtml(b)}</span>`;
+  if (svc && svc.hd && svc.hd.air) band.innerHTML += `<span class="airmail">AIR MAIL<br>PAR AVION</span>`;
+}
+function renderLabel() {
+  if (!current) return; const o = current;
+  renderServiceBox(el('svc').value); renderBand();
+  el('poa').textContent = el('poaText').value; el('ref').textContent = o.ref;
+  if (o.qrPayload) renderBarcode(el('dm'), { bcid: 'datamatrix', text: o.qrPayload, padding: 0 }); else el('dm').innerHTML = '';
+  if (o.code1d) renderBarcode(el('c1dsvg'), { bcid: 'code128', text: o.code1d, height: 13, includetext: false }); else el('c1dsvg').innerHTML = '';
+  el('c1dtext').textContent = fmtTracking(o.code1d);
+  el('addr').innerHTML = o.delivery.map((l, i) => `<div class="${i === 0 ? 'nm' : (i === o.delivery.length - 1 ? 'pc' : '')}">${escapeHtml(l)}</div>`).join('');
+  el('return').innerHTML = '<strong>Return Address</strong><br>' + o.returnTo.map(escapeHtml).join('<br>');
+  el('custref').textContent = el('custrefIn').value;
+  el('postby').innerHTML = (o.postBy ? `Post by the end of<br><span class="big">${escapeHtml(o.postBy)}</span><br>` : '') + 'Paid and printed from<br><strong>Click &amp; Drop</strong>';
+}
+function showFields(o) {
+  const rows = [['Tracking (1D barcode)', o.code1d], ['2D barcode payload', o.qrPayload], ['Reference', o.ref],
+    ['Deliver to', o.delivery.join(', ')], ['Return to', o.returnTo.join(', ')],
+    ['Weight', o.weight ? o.weight + (o.weightU || '') : ''], ['Post by', o.postBy], ['Label id', o.labelId]];
+  el('fields').innerHTML = rows.filter(r => r[1]).map(r => `<tr><td class="k">${r[0]}</td><td>${escapeHtml(r[1])}</td></tr>`).join('');
+  el('rawout').textContent = o._raw;
+}
+function buildServiceSelect(o) {
+  const sel = el('svc'); sel.innerHTML = SERVICES.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  const remembered = rememberedService(o.labelId); sel.value = remembered; updateSvcWarn(o, remembered);
+  sel.onchange = () => { rememberService(o.labelId, sel.value); updateSvcWarn(o, sel.value); renderLabel(); };
+}
+function updateSvcWarn(o, sid) {
+  const w = el('svcwarn');
+  if (!sid) { w.style.display = 'block'; w.style.color = 'var(--warn)'; w.style.borderColor = 'rgba(245,179,66,.4)'; w.style.background = 'rgba(245,179,66,.1)';
+    w.textContent = `⚠ The QR doesn't spell out the service name (only internal id "${o.labelId}"). Pick the one printed on your real label — I'll remember it for id ${o.labelId}.`; }
+  else if (KNOWN_LABELS[o.labelId] === sid && !localStorage.getItem('rm_svc_' + o.labelId)) {
+    w.style.display = 'block'; w.style.color = 'var(--ok)'; w.style.borderColor = 'rgba(62,207,142,.4)'; w.style.background = 'rgba(62,207,142,.1)';
+    w.textContent = `✓ Auto-selected from a verified real label for id ${o.labelId}. Change it if yours differs.`;
+  } else w.style.display = 'none';
+}
+async function handleRmImage(blob) {
+  const row = addRow(blob.name || 'pasted QR image');
+  const status = row.querySelector('.status');
+  let raw; try { raw = await decodeQR(blob); } catch (e) { status.textContent = 'could not read image'; status.className = 'status err'; return; }
+  if (!raw) { status.textContent = 'no QR found — clearer image?'; status.className = 'status err'; return; }
+  if (!/QRCode=|1DBarcode=/.test(raw)) { status.textContent = 'not a Royal Mail postage QR'; status.className = 'status err'; return; }
+  status.textContent = 'decoded ✓'; status.className = 'status ok';
+  current = parseLabel(raw); showFields(current); buildServiceSelect(current);
+  el('rmPanel').classList.add('on'); renderLabel(); fitPreview();
+  el('rmPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+['poaText', 'custrefIn', 'sortA', 'sortB'].forEach(id => el(id).addEventListener('input', renderLabel));
+el('print').addEventListener('click', () => window.print());
+
+function fitPreview() {
+  const label = el('label'); if (!el('rmPanel').classList.contains('on')) return;
+  const avail = label.parentElement.clientWidth; const natural = 101.6 * (96 / 25.4);
+  const scale = Math.min(1, avail / natural);
+  label.style.transform = `scale(${scale})`;
+  label.style.marginBottom = `${-(1 - scale) * 152.4 * (96 / 25.4)}px`;
+}
+window.addEventListener('resize', fitPreview);
 </script>
 </body>
 </html>
