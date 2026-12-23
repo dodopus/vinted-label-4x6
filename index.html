@@ -28,6 +28,7 @@
   .row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
   .row .status { font-size: .82rem; color: var(--muted); white-space: nowrap; }
   .row .status.ok { color: var(--ok); } .row .status.err { color: #ff6b6b; }
+  .row .status.warn { color: var(--warn); white-space: normal; max-width: 48%; }
   a.dl { text-decoration: none; background: var(--accent); color: #042; font-weight: 600; padding: 7px 12px; border-radius: 8px; font-size: .82rem; white-space: nowrap; }
   a.dl:hover { background: var(--accent-2); }
   .foot { color: var(--muted); font-size: .8rem; margin-top: 22px; text-align: center; }
@@ -114,7 +115,7 @@
       <label id="drop" for="file">
         <span class="icon">⬆️</span>
         <strong>Click to choose</strong>, drag files here, or paste a QR (⌘V / Ctrl+V)
-        <span style="font-size:.8rem;margin-top:8px">PDFs (Vinted) · images (Royal Mail QR)</span>
+        <span style="font-size:.8rem;margin-top:8px">Vinted PDFs · one crop from the first page of each PDF<br>Royal Mail QR images</span>
       </label>
       <input type="file" id="file" accept="application/pdf,.pdf,image/*" multiple />
       <div id="list"></div>
@@ -291,7 +292,9 @@ async function processPdf(file) {
     page.setRotation(degrees(rotate));
     const url = URL.createObjectURL(new Blob([await out.save()], { type: 'application/pdf' }));
     const outName = file.name.replace(/\.pdf$/i, '') + '_label.pdf';
-    status.textContent = '4×6 ready'; status.className = 'status ok';
+    const pages = src.getPageCount();
+    status.textContent = pages > 1 ? `Page 1 of ${pages} only` : '4×6 ready';
+    status.className = pages > 1 ? 'status warn' : 'status ok';
     const a = document.createElement('a'); a.className = 'dl'; a.href = url; a.download = outName; a.textContent = 'Download';
     row.appendChild(a); a.click();
   } catch (err) {

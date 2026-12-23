@@ -16,6 +16,8 @@ Both flows are **100% in-browser** — nothing is uploaded.
 - **Vector-perfect.** It rewrites the PDF page box and rotation rather than
   rasterizing, so barcodes and text stay razor-sharp at any size.
 - **Batch.** Drop multiple PDFs at once; each downloads as `<name>_label.pdf`.
+  Only one area on the first page of each PDF is cropped. Split files with
+  multiple labels before uploading if you need all of them.
 
 ## Royal Mail QR → 4×6 label
 
